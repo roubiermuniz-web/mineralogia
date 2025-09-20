@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mineralogia Interativa para Engenharia Civil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Paleta Geológica (Tons de pedra, terracota e verde suave sobre fundo neutro claro) -->
+    <!-- Application Structure Plan: SPA com navegação por seções temáticas (Introdução, Laboratório Interativo, Catálogo de Minerais, Aplicações na Engenharia). Essa estrutura desmembra o plano de aula linear em um formato exploratório, centrado no usuário, onde o 'Laboratório Interativo' com um simulador de identificação serve como peça central de engajamento, transformando a atividade prática em uma experiência digital. A escolha visa aprofundar o aprendizado através da interação direta, em vez da leitura passiva. -->
+    <!-- Visualization & Content Choices: [Mohs Scale: Goal=Compare -> Viz=Bar Chart (Chart.js) -> Interaction=Tooltips on hover -> Justification=Visualiza a hierarquia de dureza de forma mais eficaz que uma tabela estática]; [Mineral Identification: Goal=Organize/Learn Process -> Viz=Interactive Simulator (HTML/JS) -> Interaction=User selects mineral/tests, receives feedback -> Justification=Gamifica a atividade prática do plano de aula, melhorando a retenção]; [Mineral Properties: Goal=Inform -> Viz=Cards with icons (HTML/Tailwind) -> Interaction=Hover effects for details -> Justification=Apresenta informações de forma visualmente agradável e segmentada]; [Argilominerals: Goal=Compare/Explain -> Viz=Side-by-side text/diagrams (HTML/CSS) -> Interaction=None -> Justification=Comparação direta é a forma mais clara de mostrar o impacto da estrutura mineral no comportamento expansivo]. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover {
+            color: #c2410c; /* orange-800 */
+        }
+        .active-nav {
+            color: #c2410c;
+            border-bottom-color: #c2410c;
+        }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 40vh;
+            width: 100%;
+            max-width: 600px;
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-slate-800">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-stone-200">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-xl text-orange-900">GeoEngenharia Professor Roubier</span>
+                </div>
+                <div class="hidden md:block">
+                    <div id="nav-menu" class="ml-10 flex items-baseline space-x-4">
+                        <a href="#intro" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-700 border-b-2 border-transparent">Introdução</a>
+                        <a href="#lab" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-700 border-b-2 border-transparent">Laboratório</a>
+                        <a href="#catalog" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-700 border-b-2 border-transparent">Catálogo Mineral</a>
+                        <a href="#applications" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-700 border-b-2 border-transparent">Aplicações</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <section id="intro" class="mb-24">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold text-orange-900 tracking-tight">Mineralogia: A Fundação da Engenharia Civil</h1>
+                <p class="mt-4 max-w-3xl mx-auto text-lg text-slate-600">Por que um material microscópico define o sucesso de uma obra gigantesca? Descubra a ciência por trás dos solos e rochas que sustentam nosso mundo.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg text-slate-900">Agregados para Concreto</h3>
+                    <p class="mt-2 text-slate-600">A areia e a brita não são inertes. A presença de minerais como micas pode enfraquecer o concreto, enquanto outros podem reagir quimicamente, comprometendo a durabilidade da estrutura.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg text-slate-900">Fundações e Solos</h3>
+                    <p class="mt-2 text-slate-600">Um solo rico em quartzo (arenoso) se comporta de maneira drasticamente diferente de um solo rico em argilominerais. Um define a resistência, o outro, a deformabilidade e o risco de expansão.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg text-slate-900">Estabilidade de Taludes</h3>
+                    <p class="mt-2 text-slate-600">Rochas como xistos, ricas em micas, possuem planos de clivagem que funcionam como superfícies de fraqueza, sendo zonas preferenciais para deslizamentos de terra.</p>
+                </div>
+            </div>
+        </section>
+        
+        <section id="lab" class="mb-24 pt-16 -mt-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-orange-900">Laboratório de Identificação Mineral</h2>
+                <p class="mt-3 max-w-2xl mx-auto text-md text-slate-600">A identificação de minerais em campo não requer equipamentos complexos, mas sim a observação de propriedades físicas simples. Explore as ferramentas do geólogo de engenharia.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-md border border-stone-200 mb-12">
+                <h3 class="text-2xl font-bold text-center mb-8 text-slate-800">Propriedades Físicas Diagnósticas</h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 text-center">
+                    <div>
+                        <div class="text-4xl text-orange-700">🎨</div>
+                        <h4 class="font-bold mt-2">Cor</h4>
+                        <p class="text-sm text-slate-600">A propriedade mais óbvia, mas muitas vezes a menos confiável para identificação.</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl text-orange-700">✨</div>
+                        <h4 class="font-bold mt-2">Brilho</h4>
+                        <p class="text-sm text-slate-600">Descreve como a luz é refletida. Pode ser metálico ou não-metálico (vítreo, sedoso).</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl text-orange-700">🖌️</div>
+                        <h4 class="font-bold mt-2">Traço</h4>
+                        <p class="text-sm text-slate-600">A cor do pó do mineral. É mais consistente que a cor do corpo do mineral.</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl text-orange-700">💎</div>
+                        <h4 class="font-bold mt-2">Dureza</h4>
+                        <p class="text-sm text-slate-600">A resistência do mineral ao risco, medida pela Escala de Mohs.</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl text-orange-700">쪼</div>
+                        <h4 class="font-bold mt-2">Clivagem e Fratura</h4>
+                        <p class="text-sm text-slate-600">A maneira como o mineral quebra: em planos (clivagem) ou de forma irregular (fratura).</p>
+                    </div>
+                     <div>
+                        <div class="text-4xl text-orange-700">🧪</div>
+                        <h4 class="font-bold mt-2">Reação com HCl</h4>
+                        <p class="text-sm text-slate-600">Propriedade especial de carbonatos como a calcita, que efervescem em contato com ácido.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-12 items-start">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-stone-200">
+                    <h3 class="text-xl font-bold text-center mb-4 text-slate-800">Escala de Dureza de Mohs Interativa</h3>
+                    <p class="text-center text-sm text-slate-600 mb-4">Passe o mouse sobre as barras para ver os minerais padrão e itens de teste comuns.</p>
+                    <div class="chart-container">
+                        <canvas id="mohsChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border border-stone-200">
+                    <h3 class="text-xl font-bold text-center mb-4 text-slate-800">Simulador de Identificação</h3>
+                    <p class="text-center text-sm text-slate-600 mb-4">Selecione um mineral misterioso e realize testes para descobrir qual é.</p>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="mineral-select" class="block text-sm font-medium text-slate-700">Selecione o mineral misterioso:</label>
+                            <select id="mineral-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-orange-500 focus:border-orange-500 sm:text-sm rounded-md">
+                                <option value="quartzo">Amostra 1</option>
+                                <option value="calcita">Amostra 2</option>
+                                <option value="mica">Amostra 3</option>
+                                <option value="pirita">Amostra 4</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button data-test="dureza" class="test-btn w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-4 rounded">Testar Dureza (Aço)</button>
+                            <button data-test="traco" class="test-btn w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-4 rounded">Testar Traço</button>
+                            <button data-test="clivagem" class="test-btn w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-4 rounded">Observar Quebra</button>
+                            <button data-test="hcl" class="test-btn w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-4 rounded">Aplicar HCl</button>
+                        </div>
+                        <div id="test-results" class="mt-4 p-4 bg-stone-100 rounded-md min-h-[150px] border border-stone-200">
+                            <h4 class="font-bold text-slate-700">Resultados do Laboratório:</h4>
+                            <p class="text-slate-600 italic text-sm mt-2">Aguardando testes...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="catalog" class="mb-24 pt-16 -mt-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-orange-900">Catálogo de Minerais Relevantes</h2>
+                <p class="mt-3 max-w-2xl mx-auto text-md text-slate-600">Conheça os "protagonistas" da geologia de engenharia e seu papel na composição de rochas e solos.</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Quartzo ($SiO_2$)</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Dureza 7, sem clivagem, fratura conchoidal, brilho vítreo. Muito resistente ao intemperismo.</p>
+                    <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Principal componente da areia. Excelente como agregado para concreto devido à sua resistência e inércia química.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Feldspatos</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Dureza 6, duas direções de clivagem a ~90°. Cores variam de branco a rosa e cinza.</p>
+                    <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Grupo mineral mais abundante. Intemperiza (decompõe-se) quimicamente para formar argilominerais, um processo fundamental na formação de solos.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Micas (Muscovita, Biotita)</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Clivagem perfeita em uma direção, formando lâminas flexíveis. Dureza baixa (2-3).</p>
+                    <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Cria planos de fraqueza em rochas (xistos) e solos, facilitando deslizamentos e reduzindo a resistência do material.</p>
+                </div>
+                 <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Calcita ($CaCO_3$)</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Dureza 3, clivagem romboédrica, reage com HCl. Geralmente branca ou incolor.</p>
+                    <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Matéria-prima do cimento. Principal mineral de calcários e mármores. Sua dissolução em água cria feições de Karst (cavernas, dolinas), um risco geotécnico.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Hematita ($Fe_2O_3$)</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Traço vermelho-acastanhado, pode ter brilho metálico ou terroso. Principal minério de ferro.</p>
+                     <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Pigmento natural que confere a cor avermelhada a muitos solos (latossolos), indicando um ambiente de intemperismo avançado.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-lg">Pirita ($FeS_2$)</h3>
+                    <p class="mt-2 text-sm text-slate-600"><strong class="text-slate-800">Propriedades:</strong> Brilho metálico, cor amarelo-latão ("ouro de tolo"), traço preto-esverdeado.</p>
+                     <p class="mt-2 text-sm text-slate-500"><strong class="text-slate-700">Importância:</strong> Sua oxidação em contato com água e ar gera ácido sulfúrico, causando a drenagem ácida de mina, um grave problema ambiental em obras e minerações.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="applications" class="pt-16 -mt-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-orange-900">Aplicações e Impactos na Engenharia</h2>
+                <p class="mt-3 max-w-2xl mx-auto text-md text-slate-600">O comportamento de um solo ou rocha é um reflexo direto das propriedades dos minerais que os compõem. Veja os casos mais críticos.</p>
+            </div>
+            <div class="bg-white p-8 rounded-lg shadow-md border border-stone-200">
+                 <h3 class="text-2xl font-bold text-center mb-8 text-slate-800">O Caso dos Argilominerais: Vilões da Geotecnia?</h3>
+                 <p class="text-center text-slate-600 max-w-3xl mx-auto mb-10">Argilominerais são silicatos microscópicos de estrutura lamelar (em folhas), produtos do intemperismo de minerais como os feldspatos. A forma como suas "folhas" se organizam e interagem com a água define se um solo argiloso será estável ou uma fonte de patologias construtivas.</p>
+                 <div class="grid md:grid-cols-2 gap-8 items-start">
+                     <div class="border border-red-300 bg-red-50 p-6 rounded-lg">
+                         <h4 class="font-bold text-xl text-red-800">Montmorilonita (Esmectita)</h4>
+                         <p class="mt-2 text-red-700">Sua estrutura cristalina permite que moléculas de água entrem entre suas lamelas, forçando-as a se afastarem. Isso resulta em um **aumento de volume significativo**.</p>
+                         <p class="font-semibold mt-4 text-red-800">Comportamento:</p>
+                         <ul class="list-disc list-inside mt-2 space-y-1 text-red-700 text-sm">
+                            <li>Alta plasticidade</li>
+                            <li>Alta expansibilidade (inchaço)</li>
+                            <li>Alta contração quando seco</li>
+                            <li>Baixa resistência</li>
+                         </ul>
+                         <p class="font-semibold mt-4 text-red-800">Impacto na Engenharia:</p>
+                         <p class="mt-1 text-red-700 text-sm">Causa trincas em fundações, levantamento de pisos e ondulações em pavimentos. É um dos principais agentes de patologias em obras civis.</p>
+                     </div>
+                     <div class="border border-green-300 bg-green-50 p-6 rounded-lg">
+                         <h4 class="font-bold text-xl text-green-800">Caulinita</h4>
+                         <p class="mt-2 text-green-700">Sua estrutura possui ligações fortes entre as lamelas, impedindo a entrada de água. Por isso, seu volume é estável, independentemente da umidade.</p>
+                         <p class="font-semibold mt-4 text-green-800">Comportamento:</p>
+                         <ul class="list-disc list-inside mt-2 space-y-1 text-green-700 text-sm">
+                            <li>Baixa plasticidade</li>
+                            <li>Baixa expansibilidade</li>
+                            <li>Volume estável</li>
+                            <li>Boa resistência (para uma argila)</li>
+                         </ul>
+                         <p class="font-semibold mt-4 text-green-800">Impacto na Engenharia:</p>
+                         <p class="mt-1 text-green-700 text-sm">Considerada um argilomineral de bom comportamento geotécnico. Usada na indústria de cerâmica e papel.</p>
+                     </div>
+                 </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-800 text-white mt-24">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>&copy; 2025 Mineralogia Interativa. Uma ferramenta de aprendizado para futuros engenheiros civis.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const mohsData = {
+                labels: ['Talco', 'Gipsita', 'Calcita', 'Fluorita', 'Apatita', 'Feldspato', 'Quartzo', 'Topázio', 'Coríndon', 'Diamante'],
+                testItems: {
+                    2.5: 'Unha (~2.5)',
+                    3.5: 'Moeda de Cobre (~3.5)',
+                    5.5: 'Vidro / Aço (~5.5)',
+                },
+                datasets: [{
+                    label: 'Dureza Mohs',
+                    data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                    backgroundColor: 'rgba(194, 65, 12, 0.6)',
+                    borderColor: 'rgba(194, 65, 12, 1)',
+                    borderWidth: 1
+                }]
+            };
+
+            const ctx = document.getElementById('mohsChart').getContext('2d');
+            const mohsChart = new Chart(ctx, {
+                type: 'bar',
+                data: mohsData,
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 10,
+                            title: { display: true, text: 'Nível de Dureza' }
+                        },
+                        y: {
+                            ticks: { autoSkip: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Dureza: ${context.raw}`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        onComplete: () => {
+                            const chart = mohsChart;
+                            const ctx = chart.ctx;
+                            const meta = chart.getDatasetMeta(0);
+                            const testItems = mohsData.testItems;
+
+                            ctx.save();
+                            ctx.textAlign = 'left';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillStyle = '#1e293b';
+                            ctx.font = '12px Inter';
+
+                            Object.entries(testItems).forEach(([value, label]) => {
+                                const yPos = chart.scales.y.getPixelForValue(chart.data.labels[Math.floor(value) - 1]) + (chart.scales.y.getBandwidth() * (value % 1));
+                                const xPos = chart.scales.x.getPixelForValue(parseFloat(value));
+                                
+                                ctx.beginPath();
+                                ctx.moveTo(xPos, yPos - 10);
+                                ctx.lineTo(xPos, yPos + 10);
+                                ctx.strokeStyle = '#dc2626';
+                                ctx.stroke();
+                                ctx.fillText(label, xPos + 8, yPos);
+                            });
+                            ctx.restore();
+                        }
+                    }
+                }
+            });
+
+            const mineralData = {
+                'quartzo': {
+                    dureza: 'Não é riscado pelo aço (Dureza 7).',
+                    traco: 'Traço incolor ou branco.',
+                    clivagem: 'Não possui clivagem, exibe fratura conchoidal (curva).',
+                    hcl: 'Nenhuma reação com HCl.',
+                    nome: 'Quartzo'
+                },
+                'calcita': {
+                    dureza: 'É riscado pelo aço (Dureza 3).',
+                    traco: 'Traço branco.',
+                    clivagem: 'Excelente clivagem em 3 direções (romboédrica).',
+                    hcl: 'Forte efervescência com HCl, liberando bolhas de CO2.',
+                    nome: 'Calcita'
+                },
+                'mica': {
+                    dureza: 'Facilmente riscado pelo aço (Dureza 2-3).',
+                    traco: 'Traço branco.',
+                    clivagem: 'Clivagem perfeita em 1 direção, formando lâminas finas e flexíveis.',
+                    hcl: 'Nenhuma reação com HCl.',
+                    nome: 'Mica (Muscovita/Biotita)'
+                },
+                'pirita': {
+                    dureza: 'Não é riscada pelo aço, mas risca o vidro (Dureza 6-6.5).',
+                    traco: 'Traço preto-esverdeado.',
+                    clivagem: 'Fratura irregular, às vezes exibe faces cúbicas.',
+                    hcl: 'Nenhuma reação com HCl.',
+                    nome: 'Pirita'
+                }
+            };
+            
+            const mineralSelect = document.getElementById('mineral-select');
+            const testButtons = document.querySelectorAll('.test-btn');
+            const resultsDiv = document.getElementById('test-results');
+
+            testButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const selectedMineral = mineralSelect.value;
+                    const testType = button.dataset.test;
+                    const result = mineralData[selectedMineral][testType];
+                    
+                    if(resultsDiv.querySelector('p.italic')) {
+                        resultsDiv.innerHTML = '<h4 class="font-bold text-slate-700">Resultados do Laboratório:</h4>';
+                    }
+                    
+                    const resultP = document.createElement('p');
+                    resultP.className = 'text-slate-600 text-sm mt-1';
+                    resultP.innerHTML = `<strong class="text-slate-700 capitalize">${testType}:</strong> ${result}`;
+                    resultsDiv.appendChild(resultP);
+                });
+            });
+
+            mineralSelect.addEventListener('change', () => {
+                resultsDiv.innerHTML = '<h4 class="font-bold text-slate-700">Resultados do Laboratório:</h4><p class="text-slate-600 italic text-sm mt-2">Aguardando testes...</p>';
+            });
+
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('#nav-menu a');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 80) {
+                        current = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active-nav');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active-nav');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
